@@ -1,0 +1,307 @@
+/* Survey App CSS - Flask optimizations */
+
+/* Reset and base configuration */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    touch-action: manipulation;
+}
+
+/* Universal touch feedback class */
+.touch-feedback {
+    transition: all 0.2s ease;
+    will-change: transform, box-shadow;
+}
+
+.touch-feedback:active {
+    transform: scale(0.98);
+    box-shadow: 0 6px 16px rgba(10, 31, 68, 0.15);
+}
+
+.dark .touch-feedback:active {
+    box-shadow: 0 6px 16px rgba(59, 130, 246, 0.15);
+}
+
+/* Custom radio button styles */
+.radio-custom {
+    position: relative;
+}
+
+.radio-custom input:checked + .radio-custom .radio-indicator {
+    border-color: #1DB954;
+    background-color: #1DB954;
+}
+
+/* Custom checkbox styles */
+.checkbox-custom {
+    position: relative;
+}
+
+input:checked + .checkbox-custom {
+    border-color: #1DB954;
+    background-color: #1DB954;
+}
+
+input:checked + .checkbox-custom div {
+    opacity: 1;
+    color: white;
+}
+
+.radio-custom .radio-indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #D1D5DB;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.radio-custom .radio-indicator::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+input:checked + .radio-custom .radio-indicator::after {
+    opacity: 1;
+}
+
+.dark .radio-custom .radio-indicator {
+    border-color: #6B7280;
+    background-color: transparent;
+}
+
+.dark input:checked + .radio-custom .radio-indicator {
+    border-color: #1DB954;
+    background-color: #1DB954;
+}
+
+/* Loading spinner */
+.spinner {
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #1DB954;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-up {
+    animation: slideUp 0.4s ease;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.pulse-animation {
+    animation: pulse 2s infinite;
+}
+
+.hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.dark .hover-lift:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.success-state {
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: white;
+}
+
+.success-border {
+    border: 2px solid #10B981;
+    background-color: #ECFDF5;
+}
+
+.dark .success-border {
+    background-color: rgba(16, 185, 129, 0.1);
+    border-color: #10B981;
+}
+
+.error-state {
+    background: linear-gradient(135deg, #EF4444, #DC2626);
+    color: white;
+}
+
+.error-border {
+    border: 2px solid #EF4444;
+    background-color: #FEF2F2;
+}
+
+.dark .error-border {
+    background-color: rgba(239, 68, 68, 0.1);
+    border-color: #EF4444;
+}
+
+.form-field.invalid input,
+.form-field.invalid select {
+    border-color: #EF4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.form-field.valid input,
+.form-field.valid select {
+    border-color: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.dark .loading-overlay {
+    background: rgba(17, 24, 39, 0.9);
+}
+
+.theme-toggle-switch {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (min-width: 415px) {
+    body {
+        background: linear-gradient(to bottom, #F9FAFB, #FFFFFF);
+        min-height: 100vh;
+    }
+    .dark body {
+        background: linear-gradient(to bottom, #111827, #1F2937);
+    }
+    .desktop-container {
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+        border-radius: 20px;
+        overflow: hidden;
+        margin: 20px auto;
+        max-width: 414px;
+    }
+    .dark .desktop-container {
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+}
+
+.copy-success {
+    background: #10B981;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.social-button {
+    transition: all 0.2s ease;
+    transform: scale(1);
+}
+
+.social-button:hover {
+    transform: scale(1.05);
+}
+
+.social-button:active {
+    transform: scale(0.95);
+}
+
+.progress-bar {
+    width: 100%;
+    height: 4px;
+    background: #E5E7EB;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1DB954, #10B981);
+    transition: width 0.3s ease;
+}
+
+.dark .progress-bar {
+    background: #374151;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+button:focus,
+input:focus,
+select:focus {
+    outline: 2px solid #1DB954;
+    outline-offset: 2px;
+}
+
+.dark button:focus,
+.dark input:focus,
+.dark select:focus {
+    outline-color: #34D399;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: white !important;
+        color: black !important;
+    }
+}

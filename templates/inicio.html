@@ -1,0 +1,633 @@
+{% extends "base.html" %}
+
+{% block title %}Market Survey - YourISP{% endblock %}
+
+{% block head_extra %}
+<style>
+    .step-indicator {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 1.5rem;
+    }
+    .step-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #d1d5db;
+        transition: all 0.3s ease;
+    }
+    .step-dot.active {
+        background: #3b82f6;
+        transform: scale(1.2);
+    }
+    .step-dot.completed {
+        background: #10b981;
+    }
+    .form-step {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+    .form-step.active {
+        display: block;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .radio-card {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .radio-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .radio-card input:checked + .card-content {
+        border-color: #3b82f6;
+        background: linear-gradient(145deg, #eff6ff, #dbeafe);
+    }
+    .dark .radio-card input:checked + .card-content {
+        border-color: #60a5fa;
+        background: linear-gradient(145deg, #1e3a5f, #1e40af33);
+    }
+    .duplicate-warning {
+        display: none;
+        background: #fef3c7;
+        border: 1px solid #f59e0b;
+        border-radius: 8px;
+        padding: 16px;
+        margin-top: 12px;
+    }
+    .dark .duplicate-warning {
+        background: #78350f33;
+        border-color: #d97706;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden max-w-2xl mx-auto">
+
+    <!-- Referral Welcome (shown if ref parameter present) -->
+    <div id="referralWelcome" class="hidden bg-green-50 dark:bg-green-900/30 border-b border-green-200 dark:border-green-800 p-4 text-center">
+        <p class="text-green-700 dark:text-green-300 font-medium">
+            You were invited by a friend! Complete the survey and both of you will benefit.
+        </p>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="p-6 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-600">
+        <div class="h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden mb-4">
+            <div id="progressFill" class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 16.66%"></div>
+        </div>
+        <div class="step-indicator" id="stepIndicator">
+            <div class="step-dot active" data-step="1"></div>
+            <div class="step-dot" data-step="2"></div>
+            <div class="step-dot" data-step="3"></div>
+            <div class="step-dot" data-step="4"></div>
+            <div class="step-dot" data-step="5"></div>
+            <div class="step-dot" data-step="6"></div>
+        </div>
+        <p class="text-center text-sm text-gray-500 dark:text-gray-400" id="stepLabel">Step 1 of 6</p>
+    </div>
+
+    <!-- Survey Form -->
+    <form id="surveyForm" class="p-6 md:p-8" novalidate>
+        <!-- Hidden fields -->
+        <input type="hidden" id="referralToken" name="referral_token" value="">
+        <input type="hidden" id="experimentalMode" name="experimental_mode" value="false">
+
+        <!-- ==================== STEP 1: Location ==================== -->
+        <div class="form-step active" data-step="1">
+            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">Where do you live?</h2>
+
+            <div class="mb-6">
+                <label for="fraccionamiento" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Select your neighborhood
+                </label>
+                <select id="fraccionamiento" name="fraccionamiento" required
+                        class="w-full p-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-800 transition-all">
+                    <option value="">-- Select an option --</option>
+                    <option value="Colinas del Sol">Colinas del Sol</option>
+                    <option value="Valle Verde">Valle Verde</option>
+                    <option value="Residencial Los Pinos">Residencial Los Pinos</option>
+                    <option value="Jardines del Bosque">Jardines del Bosque</option>
+                    <option value="Praderas del Norte II">Praderas del Norte II</option>
+                    <option value="Lomas de la Sierra">Lomas de la Sierra</option>
+                    <option value="Puerto Sereno">Puerto Sereno</option>
+                    <option value="otro">Otros</option>
+                </select>
+            </div>
+
+            <div id="otroFracContainer" class="mb-6 hidden">
+                <label for="otroFraccionamiento" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Specify your neighborhood
+                </label>
+                <input type="text" id="otroFraccionamiento" name="otro_fraccionamiento" placeholder="Neighborhood name"
+                       class="w-full p-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:border-blue-500 transition-all">
+            </div>
+
+            <div class="flex justify-end mt-8">
+                <button type="button" onclick="nextStep()" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all">
+                    Next
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 2: Current Internet ==================== -->
+        <div class="form-step" data-step="2">
+            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">Your current internet</h2>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    Who is your current internet provider?
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    {% for provider in ['Telmex', 'Totalplay', 'Izzi', 'Starlink', 'Otro', 'No tengo'] %}
+                    <label class="radio-card">
+                        <input type="radio" name="proveedor_actual" value="{{ provider }}" class="hidden">
+                        <div class="card-content border-2 border-gray-200 dark:border-gray-600 rounded-xl p-4 text-center font-medium text-gray-700 dark:text-gray-300">
+                            {{ provider }}
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    How satisfied are you with your current service? (1-5)
+                </label>
+                <div class="grid grid-cols-5 gap-2">
+                    {% for i in range(1, 6) %}
+                    <label class="radio-card">
+                        <input type="radio" name="satisfaccion" value="{{ i }}" class="hidden">
+                        <div class="card-content border-2 border-gray-200 dark:border-gray-600 rounded-xl p-3 text-center">
+                            <span class="block text-xl font-bold text-blue-600 dark:text-blue-400">{{ i }}</span>
+                            <span class="block text-xs text-gray-500 dark:text-gray-400">
+                                {% if i == 1 %}Very bad{% elif i == 2 %}Bad{% elif i == 3 %}Regular{% elif i == 4 %}Good{% else %}Excellent{% endif %}
+                            </span>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button type="button" onclick="prevStep()" class="px-6 py-3 bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-500 transition-all">
+                    Back
+                </button>
+                <button type="button" onclick="nextStep()" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all">
+                    Next
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 3: Internet Needs ==================== -->
+        <div class="form-step" data-step="3">
+            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">What do you need?</h2>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    How much do you currently pay per month?
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    {% for range in ['$0-$399', '$400-$599', '$600-$799', '$800+'] %}
+                    <label class="radio-card">
+                        <input type="radio" name="pago_actual" value="{{ range }}" class="hidden">
+                        <div class="card-content border-2 border-gray-200 dark:border-gray-600 rounded-xl p-4 text-center font-medium text-gray-700 dark:text-gray-300">
+                            {{ range }}
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    What do you mainly use the internet for? (select all that apply)
+                </label>
+                <div class="grid grid-cols-1 gap-2">
+                    {% for use in ['Work from home', 'Streaming (Netflix, YouTube)', 'Online gaming', 'Video calls', 'Social media', 'Online school'] %}
+                    <label class="flex items-center p-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl cursor-pointer hover:border-blue-300 transition-all">
+                        <input type="checkbox" name="uso_internet" value="{{ use }}" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                        <span class="ml-3 text-gray-700 dark:text-gray-300">{{ use }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button type="button" onclick="prevStep()" class="px-6 py-3 bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-500 transition-all">
+                    Back
+                </button>
+                <button type="button" onclick="nextStep()" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all">
+                    Next
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 4: Interest Level ==================== -->
+        <div class="form-step" data-step="4">
+            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">Your interest in fiber optic</h2>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    How interested are you in fiber optic internet for your neighborhood?
+                </label>
+                <div class="grid grid-cols-1 gap-3">
+                    {% for level in [
+                        ('muy_interesado', 'Very interested - I would sign up immediately'),
+                        ('interesado', 'Interested - I would like more information'),
+                        ('algo_interesado', 'Somewhat interested - Depends on price'),
+                        ('no_interesado', 'Not interested at this time')
+                    ] %}
+                    <label class="radio-card">
+                        <input type="radio" name="interes" value="{{ level[0] }}" class="hidden">
+                        <div class="card-content border-2 border-gray-200 dark:border-gray-600 rounded-xl p-4 text-left font-medium text-gray-700 dark:text-gray-300">
+                            {{ level[1] }}
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    What speed would you prefer?
+                </label>
+                <div class="grid grid-cols-1 gap-3">
+                    {% for speed in [
+                        ('50', '50 Mbps - Basic (streaming, social media)'),
+                        ('100', '100 Mbps - Medium (work from home, gaming)'),
+                        ('200', '200 Mbps - Fast (multiple devices, 4K)'),
+                        ('500', '500+ Mbps - Ultra fast (heavy usage)')
+                    ] %}
+                    <label class="radio-card">
+                        <input type="radio" name="velocidad_preferida" value="{{ speed[0] }}" class="hidden">
+                        <div class="card-content border-2 border-gray-200 dark:border-gray-600 rounded-xl p-4 text-left font-medium text-gray-700 dark:text-gray-300">
+                            {{ speed[1] }}
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button type="button" onclick="prevStep()" class="px-6 py-3 bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-500 transition-all">
+                    Back
+                </button>
+                <button type="button" onclick="nextStep()" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all">
+                    Next
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 5: Contact Info ==================== -->
+        <div class="form-step" data-step="5">
+            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">Your contact information</h2>
+
+            <div class="mb-6">
+                <label for="nombre" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Full name
+                </label>
+                <input type="text" id="nombre" name="nombre" required placeholder="Your full name"
+                       class="w-full p-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:border-blue-500 transition-all">
+            </div>
+
+            <div class="mb-6">
+                <label for="telefono" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    WhatsApp phone number (10 digits)
+                </label>
+                <input type="tel" id="telefono" name="telefono" required placeholder="5551234567" maxlength="10" pattern="[0-9]{10}"
+                       class="w-full p-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:border-blue-500 transition-all">
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">We will verify via WhatsApp OTP</p>
+
+                <!-- Duplicate phone warning -->
+                <div id="duplicateWarning" class="duplicate-warning">
+                    <p class="text-amber-800 dark:text-amber-200 text-sm font-medium">
+                        This phone number has already been registered. Each number can only participate once.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Email (optional)
+                </label>
+                <input type="email" id="email" name="email" placeholder="your@email.com"
+                       class="w-full p-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:border-blue-500 transition-all">
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button type="button" onclick="prevStep()" class="px-6 py-3 bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-500 transition-all">
+                    Back
+                </button>
+                <button type="button" onclick="nextStep()" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all">
+                    Next
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 6: Confirmation ==================== -->
+        <div class="form-step" data-step="6">
+            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">Confirm and submit</h2>
+
+            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-6 mb-6">
+                <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">Summary</h3>
+                <div id="summaryContent" class="space-y-3 text-gray-700 dark:text-gray-300">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="flex items-start cursor-pointer">
+                    <input type="checkbox" id="acceptTerms" name="accept_terms" required
+                           class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 mt-0.5">
+                    <span class="ml-3 text-sm text-gray-600 dark:text-gray-400">
+                        I accept the <a href="#terms" class="text-blue-600 dark:text-blue-400 underline">Terms and Conditions</a>
+                        and <a href="#privacy" class="text-blue-600 dark:text-blue-400 underline">Privacy Policy</a>.
+                    </span>
+                </label>
+            </div>
+
+            <!-- Experimental Mode Section -->
+            <div id="experimentalSection" class="hidden mb-6 p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl border border-purple-200 dark:border-purple-700">
+                <label class="flex items-start cursor-pointer">
+                    <input type="checkbox" id="experimentalCheckbox" name="experimental_opt_in"
+                           class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mt-0.5">
+                    <span class="ml-3 text-sm text-gray-600 dark:text-gray-400">
+                        I want to participate in the experimental fiber optic pilot program (limited spots).
+                    </span>
+                </label>
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button type="button" onclick="prevStep()" class="px-6 py-3 bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-500 transition-all">
+                    Back
+                </button>
+                <button type="submit" id="submitBtn"
+                        class="px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                    Submit Survey
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl p-8 text-center shadow-2xl">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p class="text-gray-700 dark:text-gray-300 font-medium">Submitting your survey...</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const TOTAL_STEPS = 6;
+    let currentStep = 1;
+
+    // Check for referral token in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const refToken = urlParams.get('ref');
+    if (refToken) {
+        document.getElementById('referralToken').value = refToken;
+        document.getElementById('referralWelcome').classList.remove('hidden');
+    }
+
+    // Check for experimental mode
+    const expMode = urlParams.get('exp');
+    if (expMode === '1' || expMode === 'true') {
+        document.getElementById('experimentalMode').value = 'true';
+        document.getElementById('experimentalSection').classList.remove('hidden');
+    }
+
+    // Show/hide "Otro" field
+    document.getElementById('fraccionamiento').addEventListener('change', function() {
+        const otroContainer = document.getElementById('otroFracContainer');
+        if (this.value === 'otro') {
+            otroContainer.classList.remove('hidden');
+        } else {
+            otroContainer.classList.add('hidden');
+        }
+    });
+
+    // Phone duplicate detection (debounced)
+    let phoneCheckTimeout = null;
+    const telefonoInput = document.getElementById('telefono');
+    telefonoInput.addEventListener('input', function() {
+        // Only allow digits
+        this.value = this.value.replace(/\D/g, '');
+
+        clearTimeout(phoneCheckTimeout);
+        const phone = this.value;
+        if (phone.length === 10) {
+            phoneCheckTimeout = setTimeout(function() {
+                checkDuplicatePhone(phone);
+            }, 500);
+        } else {
+            document.getElementById('duplicateWarning').style.display = 'none';
+        }
+    });
+
+    function checkDuplicatePhone(phone) {
+        const apiUrl = '/api/check-phone';
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ telefono: phone })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.exists) {
+                document.getElementById('duplicateWarning').style.display = 'block';
+            } else {
+                document.getElementById('duplicateWarning').style.display = 'none';
+            }
+        })
+        .catch(function() {
+            // Silently fail - don't block the form
+        });
+    }
+
+    // Step navigation
+    window.nextStep = function() {
+        if (!validateStep(currentStep)) return;
+
+        if (currentStep < TOTAL_STEPS) {
+            document.querySelector('.form-step[data-step="' + currentStep + '"]').classList.remove('active');
+            currentStep++;
+            document.querySelector('.form-step[data-step="' + currentStep + '"]').classList.add('active');
+            updateProgress();
+
+            if (currentStep === TOTAL_STEPS) {
+                buildSummary();
+            }
+        }
+    };
+
+    window.prevStep = function() {
+        if (currentStep > 1) {
+            document.querySelector('.form-step[data-step="' + currentStep + '"]').classList.remove('active');
+            currentStep--;
+            document.querySelector('.form-step[data-step="' + currentStep + '"]').classList.add('active');
+            updateProgress();
+        }
+    };
+
+    function updateProgress() {
+        const pct = (currentStep / TOTAL_STEPS) * 100;
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('stepLabel').textContent = 'Step ' + currentStep + ' of ' + TOTAL_STEPS;
+
+        var dots = document.querySelectorAll('.step-dot');
+        dots.forEach(function(dot, idx) {
+            dot.classList.remove('active', 'completed');
+            if (idx + 1 === currentStep) {
+                dot.classList.add('active');
+            } else if (idx + 1 < currentStep) {
+                dot.classList.add('completed');
+            }
+        });
+    }
+
+    function validateStep(step) {
+        switch (step) {
+            case 1:
+                var frac = document.getElementById('fraccionamiento').value;
+                if (!frac) {
+                    alert('Please select your neighborhood.');
+                    return false;
+                }
+                if (frac === 'otro') {
+                    var otro = document.getElementById('otroFraccionamiento').value.trim();
+                    if (!otro) {
+                        alert('Please specify your neighborhood.');
+                        return false;
+                    }
+                }
+                return true;
+            case 2:
+                var provider = document.querySelector('input[name="proveedor_actual"]:checked');
+                if (!provider) {
+                    alert('Please select your current provider.');
+                    return false;
+                }
+                return true;
+            case 3:
+                var pago = document.querySelector('input[name="pago_actual"]:checked');
+                if (!pago) {
+                    alert('Please select your current monthly payment.');
+                    return false;
+                }
+                return true;
+            case 4:
+                var interes = document.querySelector('input[name="interes"]:checked');
+                if (!interes) {
+                    alert('Please select your interest level.');
+                    return false;
+                }
+                return true;
+            case 5:
+                var nombre = document.getElementById('nombre').value.trim();
+                var telefono = document.getElementById('telefono').value.trim();
+                if (!nombre) {
+                    alert('Please enter your name.');
+                    return false;
+                }
+                if (!telefono || telefono.length !== 10) {
+                    alert('Please enter a valid 10-digit phone number.');
+                    return false;
+                }
+                // Check if duplicate warning is visible
+                if (document.getElementById('duplicateWarning').style.display === 'block') {
+                    alert('This phone number has already been registered.');
+                    return false;
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    function buildSummary() {
+        var frac = document.getElementById('fraccionamiento');
+        var fracText = frac.value === 'otro'
+            ? document.getElementById('otroFraccionamiento').value
+            : frac.options[frac.selectedIndex].text;
+
+        var provider = document.querySelector('input[name="proveedor_actual"]:checked');
+        var satisfaccion = document.querySelector('input[name="satisfaccion"]:checked');
+        var pago = document.querySelector('input[name="pago_actual"]:checked');
+        var interes = document.querySelector('input[name="interes"]:checked');
+        var velocidad = document.querySelector('input[name="velocidad_preferida"]:checked');
+
+        var html = '';
+        html += '<div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-600"><span class="font-medium">Neighborhood:</span><span>' + fracText + '</span></div>';
+        html += '<div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-600"><span class="font-medium">Provider:</span><span>' + (provider ? provider.value : '-') + '</span></div>';
+        html += '<div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-600"><span class="font-medium">Satisfaction:</span><span>' + (satisfaccion ? satisfaccion.value + '/5' : '-') + '</span></div>';
+        html += '<div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-600"><span class="font-medium">Monthly payment:</span><span>' + (pago ? pago.value : '-') + '</span></div>';
+        html += '<div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-600"><span class="font-medium">Name:</span><span>' + document.getElementById('nombre').value + '</span></div>';
+        html += '<div class="flex justify-between py-2"><span class="font-medium">Phone:</span><span>' + document.getElementById('telefono').value + '</span></div>';
+
+        document.getElementById('summaryContent').innerHTML = html;
+    }
+
+    // Form submission
+    document.getElementById('surveyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (!document.getElementById('acceptTerms').checked) {
+            alert('You must accept the terms and conditions.');
+            return;
+        }
+
+        // Show loading
+        document.getElementById('loadingOverlay').classList.remove('hidden');
+        document.getElementById('submitBtn').disabled = true;
+
+        // Collect form data
+        var formData = new FormData(this);
+        var data = {};
+        formData.forEach(function(value, key) {
+            if (data[key]) {
+                if (!Array.isArray(data[key])) {
+                    data[key] = [data[key]];
+                }
+                data[key].push(value);
+            } else {
+                data[key] = value;
+            }
+        });
+
+        const apiUrl = '/api/submit-survey';
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(result) {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+            if (result.success && result.redirect) {
+                window.location.href = result.redirect;
+            } else if (result.error) {
+                alert(result.error);
+                document.getElementById('submitBtn').disabled = false;
+            }
+        })
+        .catch(function(err) {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+            document.getElementById('submitBtn').disabled = false;
+            alert('Connection error. Please try again.');
+            console.error('Submit error:', err);
+        });
+    });
+})();
+</script>
+{% endblock %}

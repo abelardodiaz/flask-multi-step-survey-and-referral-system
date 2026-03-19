@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}Verify your WhatsApp - YourISP{% endblock %}
+
+{% block head_extra %}
+<style>
+    .otp-inputs {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin: 2rem 0;
+    }
+    .otp-input {
+        width: 56px;
+        height: 64px;
+        text-align: center;
+        font-size: 24px;
+        font-weight: 700;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        background: white;
+        transition: all 0.2s ease;
+    }
+    .dark .otp-input {
+        background: #374151;
+        border-color: #4b5563;
+        color: white;
+    }
+    .otp-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    .otp-input.filled {
+        border-color: #10b981;
+        background: #f0fdf4;
+    }
+    .dark .otp-input.filled {
+        border-color: #10b981;
+        background: #064e3b33;
+    }
+    .otp-input.error {
+        border-color: #ef4444;
+        animation: shake 0.5s ease-in-out;
+    }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    .timer-ring {
+        animation: countdown linear forwards;
+    }
+    @keyframes countdown {
+        from { stroke-dashoffset: 0; }
+        to { stroke-dashoffset: 283; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden max-w-md mx-auto">
+
+    <div class="p-8 text-center">
+        <!-- WhatsApp Icon -->
+        <div class="w-20 h-20 mx-auto mb-6 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
+            <svg class="w-10 h-10 text-green-600 dark:text-green-400" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+            </svg>
+        </div>
+
+        <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">Verify your WhatsApp</h2>
+        <p class="text-gray-600 dark:text-gray-400 mb-2">
+            We sent a 6-digit code to your WhatsApp
+        </p>
+        <p class="text-lg font-semibold text-gray-800 dark:text-white mb-8" id="phoneDisplay">
+            {{ phone_display | default('+XX XXX XXX XXXX') }}
+        </p>
+
+        <!-- OTP Input Fields -->
+        <form id="otpForm">
+            <input type="hidden" id="verifyToken" name="token" value="{{ token | default('') }}">
+
+            <div class="otp-inputs" id="otpInputs">
+                <input type="text" maxlength="1" class="otp-input" data-index="0" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code">
+                <input type="text" maxlength="1" class="otp-input" data-index="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" class="otp-input" data-index="2" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" class="otp-input" data-index="3" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" class="otp-input" data-index="4" inputmode="numeric" pattern="[0-9]">
+                <input type="text" maxlength="1" class="otp-input" data-index="5" inputmode="numeric" pattern="[0-9]">
+            </div>
+
+            <!-- Status Messages -->
+            <div id="otpStatus" class="mb-6 hidden">
+                <p id="otpStatusText" class="text-sm font-medium"></p>
+            </div>
+
+            <!-- Timer -->
+            <div class="mb-6">
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    Code expires in <span id="timerDisplay" class="font-bold text-blue-600 dark:text-blue-400">05:00</span>
+                </p>
+            </div>
+
+            <!-- Verify Button -->
+            <button type="submit" id="verifyBtn"
+                    class="w-full py-3 bg-gradient-to-r from-green-600 to-emerald-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+                Verify Code
+            </button>
+
+            <!-- Resend -->
+            <div class="mt-6">
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    Didn't receive the code?
+                </p>
+                <button type="button" id="resendBtn"
+                        class="mt-2 text-blue-600 dark:text-blue-400 font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled>
+                    Resend code (<span id="resendTimer">60</span>s)
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    var inputs = document.querySelectorAll('.otp-input');
+    var verifyBtn = document.getElementById('verifyBtn');
+    var otpForm = document.getElementById('otpForm');
+    var resendBtn = document.getElementById('resendBtn');
+    var timerDisplay = document.getElementById('timerDisplay');
+    var resendTimerDisplay = document.getElementById('resendTimer');
+    var statusDiv = document.getElementById('otpStatus');
+    var statusText = document.getElementById('otpStatusText');
+
+    // OTP expiry timer (5 minutes)
+    var timeLeft = 300;
+    var timerInterval = setInterval(function() {
+        timeLeft--;
+        var mins = Math.floor(timeLeft / 60);
+        var secs = timeLeft % 60;
+        timerDisplay.textContent = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            window.location.href = '/token-expired?reason=otp_timeout';
+        }
+    }, 1000);
+
+    // Resend cooldown (60 seconds)
+    var resendCooldown = 60;
+    var resendInterval = setInterval(function() {
+        resendCooldown--;
+        resendTimerDisplay.textContent = resendCooldown;
+        if (resendCooldown <= 0) {
+            clearInterval(resendInterval);
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'Resend code';
+        }
+    }, 1000);
+
+    // OTP input handling
+    inputs.forEach(function(input, index) {
+        input.addEventListener('input', function(e) {
+            var val = this.value.replace(/\D/g, '');
+            this.value = val;
+
+            if (val && index < inputs.length - 1) {
+                inputs[index + 1].focus();
+            }
+
+            this.classList.toggle('filled', !!val);
+            checkComplete();
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Backspace' && !this.value && index > 0) {
+                inputs[index - 1].focus();
+                inputs[index - 1].value = '';
+                inputs[index - 1].classList.remove('filled');
+            }
+        });
+
+        // Handle paste
+        input.addEventListener('paste', function(e) {
+            e.preventDefault();
+            var pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+            for (var i = 0; i < Math.min(pasted.length, inputs.length); i++) {
+                inputs[i].value = pasted[i];
+                inputs[i].classList.add('filled');
+            }
+            if (pasted.length >= inputs.length) {
+                inputs[inputs.length - 1].focus();
+            } else {
+                inputs[Math.min(pasted.length, inputs.length - 1)].focus();
+            }
+            checkComplete();
+        });
+    });
+
+    function checkComplete() {
+        var code = getOtpValue();
+        verifyBtn.disabled = code.length !== 6;
+    }
+
+    function getOtpValue() {
+        var code = '';
+        inputs.forEach(function(inp) { code += inp.value; });
+        return code;
+    }
+
+    function showStatus(msg, isError) {
+        statusDiv.classList.remove('hidden');
+        statusText.textContent = msg;
+        statusText.className = 'text-sm font-medium ' + (isError ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400');
+    }
+
+    function setInputsError() {
+        inputs.forEach(function(inp) { inp.classList.add('error'); });
+        setTimeout(function() {
+            inputs.forEach(function(inp) { inp.classList.remove('error'); });
+        }, 1000);
+    }
+
+    // Form submit
+    otpForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        var code = getOtpValue();
+        if (code.length !== 6) return;
+
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = 'Verifying...';
+
+        var token = document.getElementById('verifyToken').value;
+
+        const apiUrl = '/api/verify-otp';
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: token, otp: code })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success && data.redirect) {
+                showStatus('Code verified successfully!', false);
+                setTimeout(function() {
+                    window.location.href = data.redirect;
+                }, 500);
+            } else {
+                showStatus(data.error || 'Invalid code. Please try again.', true);
+                setInputsError();
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify Code';
+                // Clear inputs
+                inputs.forEach(function(inp) {
+                    inp.value = '';
+                    inp.classList.remove('filled');
+                });
+                inputs[0].focus();
+            }
+        })
+        .catch(function(err) {
+            showStatus('Connection error. Please try again.', true);
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Verify Code';
+            console.error('OTP verify error:', err);
+        });
+    });
+
+    // Resend OTP
+    resendBtn.addEventListener('click', function() {
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'Sending...';
+
+        var token = document.getElementById('verifyToken').value;
+
+        const apiUrl = '/api/resend-otp';
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: token })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                showStatus('New code sent to your WhatsApp.', false);
+                // Reset timers
+                timeLeft = 300;
+                resendCooldown = 60;
+                resendBtn.textContent = 'Resend code (60s)';
+                resendTimerDisplay.textContent = '60';
+                resendInterval = setInterval(function() {
+                    resendCooldown--;
+                    resendTimerDisplay.textContent = resendCooldown;
+                    if (resendCooldown <= 0) {
+                        clearInterval(resendInterval);
+                        resendBtn.disabled = false;
+                        resendBtn.textContent = 'Resend code';
+                    }
+                }, 1000);
+            } else {
+                showStatus(data.error || 'Could not resend. Try again later.', true);
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Resend code';
+            }
+        })
+        .catch(function(err) {
+            showStatus('Connection error.', true);
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'Resend code';
+        });
+    });
+
+    // Focus first input on load
+    inputs[0].focus();
+})();
+</script>
+{% endblock %}
